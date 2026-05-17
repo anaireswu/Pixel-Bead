@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bead Art Guide Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FDF6EC;
+    --surface: #FFFFFF;
+    --accent: #E84C4C;
+    --accent3: #5B7FDE;
+    --text: #1A1A2E;
+    --muted: #7A7A8C;
+    --border: #E8E0D5;
+  }
+
+  body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: var(--text); color: white;
+    padding: 1.2rem 2rem; display: flex; align-items: center; gap: 1rem;
+  }
+  .logo-beads { display: flex; gap: 4px; }
+  .logo-bead { width: 16px; height: 16px; border-radius: 2px; }
+  header h1 { font-size: 1.3rem; font-weight: 900; }
+  header p { font-size: 0.75rem; color: rgba(255,255,255,0.5); font-family: 'Space Mono', monospace; }
+
+  .main { max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  .upload-zone {
+    background: var(--surface); border: 2.5px dashed var(--border);
+    border-radius: 16px; padding: 2.5rem 2rem; text-align: center;
+    cursor: pointer; transition: border-color 0.2s, background 0.2s; margin-bottom: 1.5rem;
+  }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: #FFF5F5; }
+  .upload-zone .icon { font-size: 3rem; margin-bottom: 0.8rem; display: block; }
+  .upload-zone h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: 0.3rem; }
+  .upload-zone p { color: var(--muted); font-size: 0.85rem; }
+  #fileInput { display: none; }
+
+  .layout { display: grid; grid-template-columns: 260px 1fr; gap: 1.5rem; align-items: start; }
+
+  .sidebar {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.2rem; position: sticky; top: 1rem;
+  }
+  .sidebar h3 { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; }
+
+  .ctrl { margin-bottom: 1rem; }
+  .ctrl label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .ctrl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ctrl select {
+    width: 100%; padding: 0.4rem 0.6rem;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: 'Nunito', sans-serif; font-size: 0.88rem; font-weight: 600;
+    background: white; color: var(--text); cursor: pointer;
+  }
+  .val { font-size: 0.78rem; font-weight: 800; color: var(--accent); font-family: 'Space Mono', monospace; margin-top: 0.15rem; }
+
+  .preview-thumb {
+    width: 100%; border-radius: 8px; border: 1px solid var(--border);
+    object-fit: contain; max-height: 140px; display: none; margin-bottom: 1rem;
+  }
+
+  .btn-gen {
+    display: block; width: 100%; padding: 0.85rem;
+    background: var(--accent); color: white; border: none; border-radius: 10px;
+    font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 900;
+    cursor: pointer; transition: background 0.15s, transform 0.1s; margin-top: 0.5rem;
+  }
+  .btn-gen:hover { background: #cc3333; transform: translateY(-1px); }
+  .btn-gen:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+  .result-panel { display: none; }
+  .result-panel.visible { display: block; }
+
+  .result-top {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;
+  }
+  .result-top h2 { font-size: 1rem; font-weight: 900; }
+
+  .btn-dl {
+    padding: 0.5rem 1rem; background: var(--accent3); color: white;
+    border: none; border-radius: 8px; font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-dl:hover { background: #3a61c9; }
+
+  .canvas-wrap {
+    background: white; border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem; overflow: auto; margin-bottom: 1rem;
+  }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.7rem 1rem; text-align: center; min-width: 90px;
+  }
+  .stat-val { display: block; font-size: 1.4rem; font-weight: 900; color: var(--accent); font-family: 'Space Mono', monospace; }
+  .stat-label { font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+
+  .legend { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.2rem; }
+  .legend h3 { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.8rem; }
+  .legend-grid { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+  .legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 600; }
+  .legend-swatch { width: 20px; height: 20px; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0; }
+
+  .tip {
+    background: #EEF5FF; border-left: 4px solid var(--accent3);
+    border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.83rem;
+    line-height: 1.6; color: #2a3a6e; margin-top: 1rem;
+  }
+
+  @media (max-width: 640px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-beads">
+    <div class="logo-bead" style="background:#E84C4C"></div>
+    <div class="logo-bead" style="background:#4CAF7D"></div>
+    <div class="logo-bead" style="background:#5B7FDE"></div>
+    <div class="logo-bead" style="background:#F5C542"></div>
+  </div>
+  <div>
+    <h1>Bead Art Guide Generator</h1>
+    <p>Hama · Perler · Pixel Beads</p>
+  </div>
+</header>
+
+<div class="main">
+  <div class="upload-zone" id="dropZone">
+    <span class="icon">🎨</span>
+    <h2>Envie sua imagem</h2>
+    <p>Arraste aqui ou clique para escolher · PNG, JPG, GIF, WebP</p>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <img id="previewThumb" class="preview-thumb" alt="preview">
+      <h3>Configurações</h3>
+
+      <div class="ctrl">
+        <label>Tamanho da grade (beads)</label>
+        <input type="range" id="gridW" min="10" max="60" value="30" step="1">
+        <div class="val"><span id="gridWv">30</span> × <span id="gridHv">30</span></div>
+      </div>
+
+      <div class="ctrl">
+        <label>Tamanho visual de cada bead</label>
+        <input type="range" id="beadPx" min="6" max="28" value="14" step="1">
+        <div class="val"><span id="beadPxV">14</span>px por bead</div>
+      </div>
+
+      <div class="ctrl">
+        <label>Número de cores</label>
+        <input type="range" id="numCol" min="2" max="24" value="12" step="1">
+        <div class="val"><span id="numColV">12</span> cores</div>
+      </div>
+
+      <div class="ctrl">
+        <label>Espessura da grade</label>
+        <select id="gridThick">
+          <option value="0.5">Fina</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.5">Grossa</option>
+          <option value="2">Muito grossa</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label>Cor da grade</label>
+        <select id="gridColor">
+          <option value="#bbbbbb">Cinza claro (padrão)</option>
+          <option value="#888888">Cinza médio</option>
+          <option value="#333333">Escuro</option>
+          <option value="#ffffff">Branco</option>
+          <option value="#ffaaaa">Rosa</option>
+          <option value="#aaaaff">Azul</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label>Células vazias</label>
+        <select id="emptyColor">
+          <option value="#ffffff">Branco</option>
+          <option value="#f7f7f7">Cinza bem claro</option>
+          <option value="#eeeeee">Cinza claro</option>
+        </select>
+      </div>
+
+      <button class="btn-gen" id="btnGen" disabled>🧵 Gerar Guia</button>
+    </div>
+
+    <div class="result-panel" id="resultPanel">
+      <div class="result-top">
+        <h2>📋 Guia gerado!</h2>
+        <button class="btn-dl" id="btnDl">⬇ Baixar PNG</button>
+      </div>
+      <div class="stats" id="statsArea"></div>
+      <div class="canvas-wrap">
+        <canvas id="outCanvas"></canvas>
+      </div>
+      <div class="legend" id="legendArea">
+        <h3>Legenda — beads por cor</h3>
+        <div class="legend-grid" id="legendGrid"></div>
+      </div>
+      <div class="tip">💡 <strong>Dica:</strong> Imprima em A4 para usar como referência. Separe os beads por cor antes de começar e use a legenda para saber quantos comprar!</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const previewThumb = document.getElementById('previewThumb');
+const btnGen = document.getElementById('btnGen');
+const btnDl = document.getElementById('btnDl');
+const resultPanel = document.getElementById('resultPanel');
+const outCanvas = document.getElementById('outCanvas');
+const legendGrid = document.getElementById('legendGrid');
+const statsArea = document.getElementById('statsArea');
+
+let img = null;
+
+function sv(id, val) { document.getElementById(id).textContent = val; }
+document.getElementById('gridW').addEventListener('input', function() { sv('gridWv', this.value); sv('gridHv', this.value); });
+document.getElementById('beadPx').addEventListener('input', function() { sv('beadPxV', this.value); });
+document.getElementById('numCol').addEventListener('input', function() { sv('numColV', this.value); });
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const image = new Image();
+    image.onload = () => { img = image; previewThumb.src = ev.target.result; previewThumb.style.display = 'block'; btnGen.disabled = false; };
+    image.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function getPixels(srcImg, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcImg, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+
+function colorDist(a, b) { return Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2); }
+function rgbHex(r,g,b) { return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join(''); }
+
+function kmeans(pixels, k) {
+  const colors = [];
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (pixels[i+3] > 30) colors.push([pixels[i], pixels[i+1], pixels[i+2]]);
+  }
+  if (!colors.length) return [[128,128,128]];
+  k = Math.min(k, colors.length);
+
+  let centroids = [];
+  const step = Math.max(1, Math.floor(colors.length / k));
+  for (let i = 0; i < k; i++) centroids.push([...colors[(i * step) % colors.length]]);
+
+  for (let iter = 0; iter < 15; iter++) {
+    const clusters = Array.from({length: centroids.length}, () => []);
+    for (const c of colors) {
+      let best = 0, minD = Infinity;
+      centroids.forEach((ct, i) => { const d = colorDist(c, ct); if (d < minD) { minD = d; best = i; } });
+      clusters[best].push(c);
+    }
+    const newC = clusters.map((cl, i) => {
+      if (!cl.length) return centroids[i];
+      const s = cl.reduce((a, c) => [a[0]+c[0], a[1]+c[1], a[2]+c[2]], [0,0,0]);
+      return s.map(v => Math.round(v / cl.length));
+    });
+    if (newC.every((c, i) => colorDist(c, centroids[i]) < 0.5)) break;
+    centroids = newC;
+  }
+  return centroids;
+}
+
+function nearest(r, g, b, palette) {
+  let best = 0, minD = Infinity;
+  palette.forEach((c, i) => { const d = colorDist([r,g,b], c); if (d < minD) { minD = d; best = i; } });
+  return best;
+}
+
+btnGen.addEventListener('click', () => {
+  if (!img) return;
+  btnGen.disabled = true;
+  btnGen.textContent = '⏳ Gerando...';
+
+  setTimeout(() => {
+    const grid = parseInt(document.getElementById('gridW').value);
+    const bead = parseInt(document.getElementById('beadPx').value);
+    const nCol = parseInt(document.getElementById('numCol').value);
+    const gridThick = parseFloat(document.getElementById('gridThick').value);
+    const gridColor = document.getElementById('gridColor').value;
+    const emptyColor = document.getElementById('emptyColor').value;
+
+    const pixels = getPixels(img, grid, grid);
+    const palette = kmeans(pixels, nCol);
+
+    const indexGrid = [];
+    const counts = new Array(palette.length).fill(0);
+
+    for (let y = 0; y < grid; y++) {
+      indexGrid[y] = [];
+      for (let x = 0; x < grid; x++) {
+        const i = (y * grid + x) * 4;
+        if (pixels[i+3] < 30) { indexGrid[y][x] = -1; continue; }
+        const ci = nearest(pixels[i], pixels[i+1], pixels[i+2], palette);
+        indexGrid[y][x] = ci;
+        counts[ci]++;
+      }
+    }
+
+    // Canvas dimensions: cells + grid lines
+    // Each cell = bead px, each line = gridThick px
+    // Total = (grid lines = grid+1) * gridThick + grid * bead
+    const lineW = Math.round(gridThick);
+    const cellSize = bead;
+    const totalSize = (grid + 1) * lineW + grid * cellSize;
+
+    outCanvas.width = totalSize;
+    outCanvas.height = totalSize;
+    const ctx = outCanvas.getContext('2d');
+
+    // Fill everything with grid color first (this draws all grid lines at once)
+    ctx.fillStyle = gridColor;
+    ctx.fillRect(0, 0, totalSize, totalSize);
+
+    // Draw each cell
+    for (let y = 0; y < grid; y++) {
+      for (let x = 0; x < grid; x++) {
+        const ci = indexGrid[y][x];
+        const px = (x + 1) * lineW + x * cellSize;
+        const py = (y + 1) * lineW + y * cellSize;
+
+        ctx.fillStyle = ci === -1 ? emptyColor : rgbHex(...palette[ci]);
+        ctx.fillRect(px, py, cellSize, cellSize);
+      }
+    }
+
+    // Stats
+    const totalBeads = counts.reduce((a,b) => a+b, 0);
+    const usedCols = palette.filter((_,i) => counts[i] > 0).length;
+    statsArea.innerHTML = `
+      <div class="stat"><span class="stat-val">${grid}×${grid}</span><span class="stat-label">Grade</span></div>
+      <div class="stat"><span class="stat-val">${totalBeads}</span><span class="stat-label">Total beads</span></div>
+      <div class="stat"><span class="stat-val">${usedCols}</span><span class="stat-label">Cores</span></div>
+    `;
+
+    // Legend
+    legendGrid.innerHTML = '';
+    palette
+      .map((c, i) => ({ c, i, count: counts[i] }))
+      .filter(e => e.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .forEach(({ c, count }) => {
+        const hex = rgbHex(c[0], c[1], c[2]);
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        item.innerHTML = `<div class="legend-swatch" style="background:${hex};"></div><span>${count}x</span>`;
+        item.title = hex;
+        legendGrid.appendChild(item);
+      });
+
+    resultPanel.classList.add('visible');
+    resultPanel.scrollIntoView({ behavior: 'smooth' });
+    btnGen.disabled = false;
+    btnGen.textContent = '🧵 Gerar Guia';
+  }, 30);
+});
+
+btnDl.addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'bead-guide.png';
+  a.href = outCanvas.toDataURL('image/png');
+  a.click();
+});
+</script>
+</body>
+</html>
